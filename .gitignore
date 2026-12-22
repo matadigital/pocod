@@ -1,0 +1,19 @@
+# Rust build outputs
+/target/
+**/target/
+
+# Android / Gradle build outputs
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.keystore
+*.jks
+
+# Bundled compiled binary (attached via GitHub Releases)
+/android/app/src/main/assets/pocod
+
+# IDE / OS
+.DS_Store
+.idea/
+*.iml

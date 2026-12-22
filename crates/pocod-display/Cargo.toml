@@ -1,0 +1,9 @@
+[package]
+name = "pocod-display"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pocod-config.workspace = true
+pocod-sys.workspace = true

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">pocod</string>
+    <string name="subtitle">POCO X7 Pro • Non-Root Optimizer</string>
+    <string name="socket_hint">Socket: /data/local/tmp/pocod.sock</string>
+    <string name="setup_cmd">adb shell "nohup /data/local/tmp/pocod daemon --config /data/local/tmp/config.toml >/dev/null 2>&amp;1 &amp;"</string>
+</resources>

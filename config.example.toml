@@ -1,0 +1,57 @@
+# pocod configuration template for POCO X7 Pro (HyperOS, non-root uid 2000)
+
+[general]
+poll_interval_screen_on_ms = 2000
+poll_interval_screen_off_ms = 15000
+socket_path = "/data/local/tmp/pocod.sock"
+log_path = "/data/local/tmp/pocod.log"
+state_path = "/data/local/tmp/pocod.state.toml"
+log_max_bytes = 2097152
+default_profile = "balanced"
+
+[display]
+enabled = true
+default_hz = 120
+saver_hz = 60
+debounce_ms = 1500
+# Set true to also manage peak_refresh_rate alongside min_refresh_rate & user_refresh_rate
+manage_peak_refresh_rate = true
+low_hz_apps = [
+    "com.google.android.apps.docs",
+    "com.whatsapp",
+    "org.telegram.messenger",
+]
+high_hz_apps = [
+    "com.instagram.android",
+    "com.zhiliaoapp.musically",
+]
+
+[thermal]
+enabled = true
+trigger_temp_c = 40.0
+release_temp_c = 37.5
+force_stop_cooldown_secs = 60
+drop_hz_on_throttle = true
+protected_apps = [
+    "com.whatsapp",
+    "com.btpn.dc",              # Jenius
+    "com.google.android.apps.maps",
+    "com.spotify.music",
+]
+gaming_apps = [
+    "com.mobile.legends",
+    "com.miHoYo.GenshinImpact",
+    "com.tencent.ig",
+]
+force_stop_candidates = [
+    "com.facebook.katana",
+    "com.shopee.id",
+]
+
+[debloat]
+enabled = true
+auto_recheck_on_ota = true
+disable_packages = [
+    "com.miui.msa.global",
+    "com.miui.analytics",
+]

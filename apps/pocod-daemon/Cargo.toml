@@ -1,0 +1,19 @@
+[package]
+name = "pocod-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pocod"
+path = "src/main.rs"
+
+[dependencies]
+pocod-config.workspace = true
+pocod-sys.workspace = true
+pocod-display.workspace = true
+pocod-thermal.workspace = true
+pocod-debloat.workspace = true
+pocod-ipc.workspace = true
+serde_json.workspace = true
+libc = "0.2"
