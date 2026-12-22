@@ -275,8 +275,9 @@ class ShizukuBridge(
         }
 
         val cmd = buildString {
-            append("cp '").append(stagedBin.absolutePath).append("' ").append(REMOTE_BIN)
-            append(" && chmod 755 ").append(REMOTE_BIN)
+            append("cp '").append(stagedBin.absolutePath).append("' ").append(REMOTE_BIN).append(".new")
+            append(" && chmod 755 ").append(REMOTE_BIN).append(".new")
+            append(" && mv -f ").append(REMOTE_BIN).append(".new ").append(REMOTE_BIN)
             append(" && if [ ! -f ").append(REMOTE_CONFIG).append(" ]; then ")
             append("cp '").append(stagedCfg.absolutePath).append("' ").append(REMOTE_CONFIG)
             append(" && chmod 644 ").append(REMOTE_CONFIG)
