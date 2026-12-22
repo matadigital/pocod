@@ -175,9 +175,11 @@ class MainActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 startResult.onSuccess { msg ->
                     tvOutput.text = "Deploy & start selesai:\n$msg"
+                    Toast.makeText(this, "pocod berhasil dijalankan!", Toast.LENGTH_SHORT).show()
                     refreshStatus()
                 }.onFailure { err ->
                     tvOutput.text = "Gagal Deploy & Start:\n${err.message}"
+                    Toast.makeText(this, "Gagal: ${err.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }

@@ -7,11 +7,19 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuRemoteProcess
+import java.io.BufferedReader
 import java.io.File
+import java.io.InputStreamReader
+import java.lang.reflect.Method
+import java.util.concurrent.TimeUnit
 
 /**
- * Manages Shizuku availability, permission, UserService binding,
- * asset deployment to `/data/local/tmp`, and IPC via `pocod` CLI (uid 2000).
+ * Manages Shizuku availability, permission, command execution (`uid 2000`),
+ * asset deployment to `/data/local/tmp`, and IPC via `pocod` CLI.
+ *
+ * Uses `Shizuku.newProcess` (via reflection, instant inside Shizuku server) as primary
+ * so it never hangs on `MENGHUBUNGKAN...` on HyperOS, with `UserService` as fallback.
  */
 class ShizukuBridge(
     private val context: Context,
@@ -22,6 +30,19 @@ class ShizukuBridge(
         const val REMOTE_BIN = "/data/local/tmp/pocod"
         const val REMOTE_CONFIG = "/data/local/tmp/config.toml"
         const val REMOTE_BOOT_LOG = "/data/local/tmp/pocod-boot.log"
+
+        private val newProcessMethod: Method? by lazy {
+            try {
+                Shizuku::class.java.getDeclaredMethod(
+                    "newProcess",
+                    Array<String>::class.java,
+                    Array<String>::class.java,
+                    String::class.java,
+                ).apply { isAccessible = true }
+            } catch (_: Throwable) {
+                null
+            }
+        }
     }
 
     enum class State {
@@ -57,6 +78,18 @@ class ShizukuBridge(
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            bindingInProgress = false
+            service = null
+            onStateChanged()
+        }
+
+        override fun onBindingDied(name: ComponentName?) {
+            bindingInProgress = false
+            service = null
+            onStateChanged()
+        }
+
+        override fun onNullBinding(name: ComponentName?) {
             bindingInProgress = false
             service = null
             onStateChanged()
@@ -110,10 +143,14 @@ class ShizukuBridge(
     fun state(): State {
         if (!isBinderAlive()) return State.NOT_RUNNING
         if (!hasPermission()) return State.NEEDS_PERMISSION
-        return if (service != null) State.READY else State.CONNECTING
+        if (canUseDirectProcess() || service != null) return State.READY
+        return State.CONNECTING
     }
 
-    fun isReady(): Boolean = service != null
+    fun isReady(): Boolean =
+        isBinderAlive() && hasPermission() && (canUseDirectProcess() || service != null)
+
+    fun canUseDirectProcess(): Boolean = newProcessMethod != null
 
     fun isBinderAlive(): Boolean = try {
         Shizuku.pingBinder()
@@ -151,8 +188,71 @@ class ShizukuBridge(
     }
 
     fun exec(command: String): Result<String> = runCatching {
-        val svc = service ?: throw IllegalStateException("Shizuku service belum terhubung")
+        if (!isBinderAlive()) {
+            throw IllegalStateException("Shizuku tidak aktif")
+        }
+        if (!hasPermission()) {
+            throw IllegalStateException("Izin Shizuku belum diberikan")
+        }
+
+        // Fast path: execute directly via Shizuku.newProcess (no UserService hang on HyperOS)
+        val method = newProcessMethod
+        if (method != null) {
+            return@runCatching execDirect(method, command)
+        }
+
+        val svc = service ?: throw IllegalStateException("Shizuku UserService belum terhubung")
         svc.exec(command)
+    }
+
+    private fun execDirect(method: Method, command: String): String {
+        val process = method.invoke(null, arrayOf("sh", "-c", command), null, null) as ShizukuRemoteProcess
+        val stdout = StringBuilder()
+        val stderr = StringBuilder()
+
+        val outThread = Thread {
+            BufferedReader(InputStreamReader(process.inputStream, Charsets.UTF_8)).use { r ->
+                var line = r.readLine()
+                while (line != null) {
+                    stdout.append(line).append('\n')
+                    line = r.readLine()
+                }
+            }
+        }
+        val errThread = Thread {
+            BufferedReader(InputStreamReader(process.errorStream, Charsets.UTF_8)).use { r ->
+                var line = r.readLine()
+                while (line != null) {
+                    stderr.append(line).append('\n')
+                    line = r.readLine()
+                }
+            }
+        }
+        outThread.start()
+        errThread.start()
+
+        val finished = process.waitForTimeout(10, TimeUnit.SECONDS)
+        if (!finished) {
+            process.destroy()
+            throw IllegalStateException("Command timed out: $command")
+        }
+        outThread.join(1000)
+        errThread.join(1000)
+
+        val exitCode = process.exitValue()
+        val combined = buildString {
+            val o = stdout.toString().trim()
+            val e = stderr.toString().trim()
+            if (o.isNotEmpty()) append(o)
+            if (e.isNotEmpty()) {
+                if (isNotEmpty()) append('\n')
+                append(e)
+            }
+        }
+        if (exitCode != 0) {
+            throw IllegalStateException(if (combined.isNotEmpty()) combined else "exit code $exitCode")
+        }
+        return combined
     }
 
     /**
@@ -160,7 +260,6 @@ class ShizukuBridge(
      * Preserves existing `/data/local/tmp/config.toml` if already present.
      */
     fun deployBundledAssets(): Result<String> = runCatching {
-        val svc = service ?: throw IllegalStateException("Shizuku belum siap (uid 2000)")
         val stagingDir = context.getExternalFilesDir(null)
             ?: throw IllegalStateException("External files dir tidak tersedia")
         stagingDir.mkdirs()
@@ -184,20 +283,17 @@ class ShizukuBridge(
             append("; fi")
             append(" && ls -lh ").append(REMOTE_BIN).append(" ").append(REMOTE_CONFIG)
         }
-        svc.exec(cmd)
+        exec(cmd).getOrThrow()
     }
 
     fun startDaemon(): Result<String> = runCatching {
-        val svc = service ?: throw IllegalStateException("Shizuku belum siap (uid 2000)")
-        // Ensure binary exists before launching
-        svc.exec("test -x $REMOTE_BIN")
+        exec("test -x $REMOTE_BIN").getOrThrow()
         val cmd = "nohup $REMOTE_BIN daemon --config $REMOTE_CONFIG >$REMOTE_BOOT_LOG 2>&1 </dev/null & echo started"
-        svc.exec(cmd)
+        exec(cmd).getOrThrow()
     }
 
     fun runCliJson(args: String): Result<JSONObject> = runCatching {
-        val svc = service ?: throw IllegalStateException("Shizuku belum siap (uid 2000)")
-        val raw = svc.exec("$REMOTE_BIN $args")
+        val raw = exec("$REMOTE_BIN $args").getOrThrow()
         val jsonStart = raw.indexOf('{')
         if (jsonStart < 0) {
             throw IllegalStateException(if (raw.isBlank()) "Respon kosong dari pocod" else raw)
