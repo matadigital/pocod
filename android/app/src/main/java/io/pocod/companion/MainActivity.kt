@@ -104,9 +104,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshStatus() {
+        tvBadge.text = "CHECKING"
+        tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
         executor.execute {
             val result = PocodIpcClient.status()
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { json -> renderStatus(json) }
                     .onFailure { err -> renderOffline(err.message ?: "Tidak dapat terhubung") }
             }
@@ -118,6 +121,7 @@ class MainActivity : AppCompatActivity() {
         executor.execute {
             val result = block()
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { json ->
                     tvOutput.text = formatResponse(json)
                     if (label != "stop") {
@@ -160,7 +164,17 @@ class MainActivity : AppCompatActivity() {
     private fun renderOffline(reason: String) {
         tvBadge.text = "OFFLINE"
         tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_offline))
-        tvOutput.text = "Tidak terhubung ke ${PocodIpcClient.DEFAULT_SOCKET_PATH}\n$reason"
+        val hint = when {
+            reason.contains("ENOENT", ignoreCase = true) ||
+                reason.contains("No such file", ignoreCase = true) ->
+                "Daemon pocod belum berjalan. Jalankan perintah aktivasi via ADB / Shizuku di bawah."
+            reason.contains("EACCES", ignoreCase = true) ||
+                reason.contains("Permission denied", ignoreCase = true) ->
+                "Akses socket diblokir SELinux untuk app biasa. Gunakan Shizuku atau kontrol langsung lewat `adb shell /data/local/tmp/pocod status`."
+            else ->
+                "Pastikan daemon pocod sudah berjalan di uid 2000."
+        }
+        tvOutput.text = "Tidak terhubung ke ${PocodIpcClient.DEFAULT_SOCKET_PATH}\n$hint\nDetail: $reason"
     }
 
     private fun formatResponse(json: JSONObject): String {
