@@ -288,8 +288,32 @@ class ShizukuBridge(
 
     fun startDaemon(): Result<String> = runCatching {
         exec("test -x $REMOTE_BIN").getOrThrow()
-        val cmd = "nohup $REMOTE_BIN daemon --config $REMOTE_CONFIG >$REMOTE_BOOT_LOG 2>&1 </dev/null & echo started"
-        exec(cmd).getOrThrow()
+        // Kill any stale pocod instance before starting fresh
+        exec("pkill -f '$REMOTE_BIN daemon' 2>/dev/null || true; rm -f /data/local/tmp/pocod.sock $REMOTE_BOOT_LOG")
+        val launchCmd =
+            "if command -v setsid >/dev/null 2>&1; then " +
+                "setsid $REMOTE_BIN daemon --config $REMOTE_CONFIG >$REMOTE_BOOT_LOG 2>&1 </dev/null & " +
+                "else " +
+                "nohup $REMOTE_BIN daemon --config $REMOTE_CONFIG >$REMOTE_BOOT_LOG 2>&1 </dev/null & " +
+                "fi; sleep 1; " +
+                "if [ -S /data/local/tmp/pocod.sock ]; then echo OK_SOCKET_READY; " +
+                "else echo SOCKET_MISSING; fi"
+        val res = exec(launchCmd).getOrThrow()
+        if (!res.contains("OK_SOCKET_READY")) {
+            val diag = diagnose()
+            throw IllegalStateException("Daemon started tetapi socket belum siap.\n$diag")
+        }
+        "Daemon aktif (socket siap)"
+    }
+
+    fun diagnose(): String {
+        val cmd = buildString {
+            append("echo '--- files ---'; ls -la /data/local/tmp/pocod* 2>&1; ")
+            append("echo '--- proc ---'; (ps -A 2>/dev/null || ps 2>/dev/null) | grep pocod | grep -v grep || echo 'no pocod process'; ")
+            append("echo '--- boot.log ---'; cat $REMOTE_BOOT_LOG 2>&1 || echo '(empty)'; ")
+            append("echo '--- pocod.log ---'; tail -n 10 /data/local/tmp/pocod.log 2>&1 || echo '(no log)'")
+        }
+        return exec(cmd).getOrElse { "diag error: ${it.message}" }
     }
 
     fun runCliJson(args: String): Result<JSONObject> = runCatching {
