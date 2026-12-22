@@ -17,8 +17,10 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private val executor = Executors.newSingleThreadExecutor()
+    private lateinit var shizuku: ShizukuBridge
 
     private lateinit var tvBadge: TextView
+    private lateinit var tvShizukuState: TextView
     private lateinit var tvProfile: TextView
     private lateinit var tvTemp: TextView
     private lateinit var tvHz: TextView
@@ -31,6 +33,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         tvBadge = findViewById(R.id.tvConnectionBadge)
+        tvShizukuState = findViewById(R.id.tvShizukuState)
         tvProfile = findViewById(R.id.tvProfile)
         tvTemp = findViewById(R.id.tvTemp)
         tvHz = findViewById(R.id.tvHz)
@@ -38,29 +41,62 @@ class MainActivity : AppCompatActivity() {
         tvOutput = findViewById(R.id.tvOutput)
         tvSetupCmd = findViewById(R.id.tvSetupCmd)
 
+        shizuku = ShizukuBridge(this) {
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                renderShizukuState()
+                if (shizuku.isReady()) {
+                    refreshStatus()
+                }
+            }
+        }
+        shizuku.register()
+        renderShizukuState()
+
+        findViewById<MaterialButton>(R.id.btnShizukuPerm).setOnClickListener {
+            when (shizuku.state()) {
+                ShizukuBridge.State.NOT_RUNNING -> {
+                    tvOutput.text = "Shizuku belum aktif. Buka aplikasi Shizuku dan aktifkan Wireless Debugging terlebih dahulu."
+                }
+                ShizukuBridge.State.NEEDS_PERMISSION -> shizuku.requestPermission()
+                ShizukuBridge.State.CONNECTING -> {
+                    shizuku.bindIfNeeded()
+                    tvOutput.text = "Menghubungkan ke Shizuku UserService (uid 2000)..."
+                }
+                ShizukuBridge.State.READY -> {
+                    Toast.makeText(this, "Shizuku sudah siap (uid 2000)", Toast.LENGTH_SHORT).show()
+                    refreshStatus()
+                }
+            }
+        }
+
+        findViewById<MaterialButton>(R.id.btnDeployStart).setOnClickListener {
+            deployAndStartDaemon()
+        }
+
         findViewById<MaterialButton>(R.id.btnProfileBalanced).setOnClickListener {
-            runIpc("profile=balanced") { PocodIpcClient.setProfile("balanced") }
+            runAction("profile balanced", "profile balanced") { PocodIpcClient.setProfile("balanced") }
         }
         findViewById<MaterialButton>(R.id.btnProfileGaming).setOnClickListener {
-            runIpc("profile=gaming") { PocodIpcClient.setProfile("gaming") }
+            runAction("profile gaming", "profile gaming") { PocodIpcClient.setProfile("gaming") }
         }
         findViewById<MaterialButton>(R.id.btnProfileSaver).setOnClickListener {
-            runIpc("profile=saver") { PocodIpcClient.setProfile("saver") }
+            runAction("profile saver", "profile saver") { PocodIpcClient.setProfile("saver") }
         }
 
         findViewById<MaterialButton>(R.id.btnRefresh).setOnClickListener { refreshStatus() }
         findViewById<MaterialButton>(R.id.btnReload).setOnClickListener {
-            runIpc("reload") { PocodIpcClient.reloadConfig() }
+            runAction("reload", "reload") { PocodIpcClient.reloadConfig() }
         }
         findViewById<MaterialButton>(R.id.btnDryRun).setOnClickListener {
-            runIpc("debloat dry-run") { PocodIpcClient.debloat(dryRun = true) }
+            runAction("debloat dry-run", "debloat --dry-run") { PocodIpcClient.debloat(dryRun = true) }
         }
         findViewById<MaterialButton>(R.id.btnDebloatApply).setOnClickListener {
             confirmAction(
                 "Jalankan Debloat?",
                 "Daemon akan menonaktifkan paket target dari config.toml menggunakan pm disable-user --user 0."
             ) {
-                runIpc("debloat apply") { PocodIpcClient.debloat(dryRun = false) }
+                runAction("debloat apply", "debloat") { PocodIpcClient.debloat(dryRun = false) }
             }
         }
         findViewById<MaterialButton>(R.id.btnRestore).setOnClickListener {
@@ -68,7 +104,7 @@ class MainActivity : AppCompatActivity() {
                 "Restore Sistem?",
                 "Refresh rate dan seluruh paket yang dinonaktifkan oleh pocod akan dikembalikan."
             ) {
-                runIpc("restore") { PocodIpcClient.restore() }
+                runAction("restore", "restore") { PocodIpcClient.restore() }
             }
         }
         findViewById<MaterialButton>(R.id.btnStop).setOnClickListener {
@@ -76,7 +112,7 @@ class MainActivity : AppCompatActivity() {
                 "Hentikan Daemon?",
                 "pocod akan keluar dengan aman dan mengembalikan refresh rate ke nilai awal."
             ) {
-                runIpc("stop") { PocodIpcClient.stop() }
+                runAction("stop", "stop") { PocodIpcClient.stop() }
             }
         }
 
@@ -91,7 +127,60 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        shizuku.unregister()
         executor.shutdownNow()
+    }
+
+    private fun renderShizukuState() {
+        when (shizuku.state()) {
+            ShizukuBridge.State.NOT_RUNNING -> {
+                tvShizukuState.text = "TIDAK AKTIF"
+                tvShizukuState.setTextColor(ContextCompat.getColor(this, R.color.status_offline))
+            }
+            ShizukuBridge.State.NEEDS_PERMISSION -> {
+                tvShizukuState.text = "IZIN DIPERLUKAN"
+                tvShizukuState.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
+            }
+            ShizukuBridge.State.CONNECTING -> {
+                tvShizukuState.text = "MENGHUBUNGKAN..."
+                tvShizukuState.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
+            }
+            ShizukuBridge.State.READY -> {
+                tvShizukuState.text = "SIAP (UID 2000)"
+                tvShizukuState.setTextColor(ContextCompat.getColor(this, R.color.status_online))
+            }
+        }
+    }
+
+    private fun deployAndStartDaemon() {
+        if (!shizuku.isReady()) {
+            if (shizuku.isBinderAlive() && !shizuku.hasPermission()) {
+                shizuku.requestPermission()
+            } else {
+                tvOutput.text = "Aktifkan dan beri izin Shizuku terlebih dahulu untuk Deploy & Start tanpa PC."
+            }
+            return
+        }
+
+        tvOutput.text = "Mengekstrak binary pocod & config.example.toml ke /data/local/tmp/ ..."
+        executor.execute {
+            val deployResult = shizuku.deployBundledAssets()
+            val startResult = deployResult.mapCatching { deployOut ->
+                val started = shizuku.startDaemon().getOrThrow()
+                Thread.sleep(900)
+                "$deployOut\n$started"
+            }
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                startResult.onSuccess { msg ->
+                    tvOutput.text = "Deploy & start selesai:\n$msg"
+                    refreshStatus()
+                }.onFailure { err ->
+                    tvOutput.text = "Gagal Deploy & Start:\n${err.message}"
+                }
+            }
+        }
     }
 
     private fun confirmAction(title: String, message: String, onConfirm: () -> Unit) {
@@ -107,7 +196,11 @@ class MainActivity : AppCompatActivity() {
         tvBadge.text = "CHECKING"
         tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
         executor.execute {
-            val result = PocodIpcClient.status()
+            val result = if (shizuku.isReady()) {
+                shizuku.runCliJson("status")
+            } else {
+                PocodIpcClient.status()
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { json -> renderStatus(json) }
@@ -116,10 +209,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun runIpc(label: String, block: () -> Result<JSONObject>) {
+    private fun runAction(
+        label: String,
+        cliArgs: String,
+        socketFallback: () -> Result<JSONObject>,
+    ) {
         tvOutput.text = "Mengirim perintah: $label ..."
         executor.execute {
-            val result = block()
+            val result = if (shizuku.isReady()) {
+                shizuku.runCliJson(cliArgs)
+            } else {
+                socketFallback()
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 result.onSuccess { json ->
@@ -165,16 +266,21 @@ class MainActivity : AppCompatActivity() {
         tvBadge.text = "OFFLINE"
         tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_offline))
         val hint = when {
+            shizuku.isReady() && (reason.contains("not found", ignoreCase = true) ||
+                reason.contains("No such file", ignoreCase = true) ||
+                reason.contains("ENOENT", ignoreCase = true)) ->
+                "Shizuku siap! Tekan tombol \"Deploy & Start\" di atas untuk memasang & menjalankan daemon pocod."
             reason.contains("ENOENT", ignoreCase = true) ||
                 reason.contains("No such file", ignoreCase = true) ->
-                "Daemon pocod belum berjalan. Jalankan perintah aktivasi via ADB / Shizuku di bawah."
+                "Daemon pocod belum berjalan. Aktifkan Shizuku lalu tekan \"Deploy & Start\", atau jalankan perintah ADB di bawah."
             reason.contains("EACCES", ignoreCase = true) ||
                 reason.contains("Permission denied", ignoreCase = true) ->
-                "Akses socket diblokir SELinux untuk app biasa. Gunakan Shizuku atau kontrol langsung lewat `adb shell /data/local/tmp/pocod status`."
+                "Akses socket diblokir SELinux untuk app biasa. Aktifkan Shizuku agar kontrol berjalan lewat uid 2000."
             else ->
                 "Pastikan daemon pocod sudah berjalan di uid 2000."
         }
-        tvOutput.text = "Tidak terhubung ke ${PocodIpcClient.DEFAULT_SOCKET_PATH}\n$hint\nDetail: $reason"
+        val mode = if (shizuku.isReady()) "Shizuku (uid 2000)" else PocodIpcClient.DEFAULT_SOCKET_PATH
+        tvOutput.text = "Tidak terhubung ($mode)\n$hint\nDetail: $reason"
     }
 
     private fun formatResponse(json: JSONObject): String {

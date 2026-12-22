@@ -11,12 +11,17 @@ android {
         applicationId = "io.pocod.companion"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.2.0"
 
         ndk {
             abiFilters += "arm64-v8a"
         }
+    }
+
+    buildFeatures {
+        aidl = true
+        buildConfig = true
     }
 
     buildTypes {
@@ -52,4 +57,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
