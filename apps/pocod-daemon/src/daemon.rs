@@ -252,7 +252,7 @@ impl<B: SystemBackend> Daemon<B> {
                 thermal_state: self.thermal.state().as_str().to_string(),
                 applied_hz: self.display.applied_hz(),
                 build_incremental: self.debloat_state.last_build_incremental.clone(),
-                managed_disabled_count: self.debloat_state.disabled_by_pocod.len(),
+                managed_disabled_count: self.debloat_state.managed_count(),
                 uptime_secs: self.started_at.elapsed().as_secs(),
             }),
             Request::SetProfile { profile } => {

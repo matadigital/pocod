@@ -11,11 +11,15 @@ pub struct MockBackend {
     pub settings: RefCell<BTreeMap<(String, String), String>>,
     pub installed_packages: RefCell<BTreeSet<String>>,
     pub disabled_packages: RefCell<BTreeSet<String>>,
+    pub uninstalled_packages: RefCell<BTreeSet<String>>,
+    pub fail_disable_packages: RefCell<BTreeSet<String>>,
     pub props: RefCell<BTreeMap<String, String>>,
     pub force_stopped: RefCell<Vec<String>>,
     pub put_setting_calls: RefCell<Vec<(String, String, String)>>,
     pub disable_calls: RefCell<Vec<String>>,
     pub enable_calls: RefCell<Vec<String>>,
+    pub uninstall_calls: RefCell<Vec<String>>,
+    pub install_existing_calls: RefCell<Vec<String>>,
 }
 
 impl MockBackend {
@@ -104,6 +108,13 @@ impl SystemBackend for MockBackend {
     }
 
     fn disable_package(&self, package: &str) -> Result<(), SysError> {
+        if self.fail_disable_packages.borrow().contains(package) {
+            return Err(SysError::NonZero {
+                cmd: format!("pm disable-user --user 0 {package}"),
+                status: Some(255),
+                stderr: "java.lang.SecurityException: Cannot disable system packages.".to_string(),
+            });
+        }
         self.disabled_packages.borrow_mut().insert(package.to_string());
         self.disable_calls.borrow_mut().push(package.to_string());
         Ok(())
@@ -112,6 +123,20 @@ impl SystemBackend for MockBackend {
     fn enable_package(&self, package: &str) -> Result<(), SysError> {
         self.disabled_packages.borrow_mut().remove(package);
         self.enable_calls.borrow_mut().push(package.to_string());
+        Ok(())
+    }
+
+    fn uninstall_for_user(&self, package: &str) -> Result<(), SysError> {
+        self.installed_packages.borrow_mut().remove(package);
+        self.uninstalled_packages.borrow_mut().insert(package.to_string());
+        self.uninstall_calls.borrow_mut().push(package.to_string());
+        Ok(())
+    }
+
+    fn install_existing_for_user(&self, package: &str) -> Result<(), SysError> {
+        self.uninstalled_packages.borrow_mut().remove(package);
+        self.installed_packages.borrow_mut().insert(package.to_string());
+        self.install_existing_calls.borrow_mut().push(package.to_string());
         Ok(())
     }
 

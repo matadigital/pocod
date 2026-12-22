@@ -55,6 +55,8 @@ pub trait SystemBackend {
     fn is_package_installed(&self, package: &str) -> Result<bool, SysError>;
     fn disable_package(&self, package: &str) -> Result<(), SysError>;
     fn enable_package(&self, package: &str) -> Result<(), SysError>;
+    fn uninstall_for_user(&self, package: &str) -> Result<(), SysError>;
+    fn install_existing_for_user(&self, package: &str) -> Result<(), SysError>;
 
     fn get_prop(&self, key: &str) -> Result<String, SysError>;
 }
@@ -159,6 +161,16 @@ impl SystemBackend for ShellBackend {
 
     fn enable_package(&self, package: &str) -> Result<(), SysError> {
         self.run("pm", &["enable", "--user", "0", package])?;
+        Ok(())
+    }
+
+    fn uninstall_for_user(&self, package: &str) -> Result<(), SysError> {
+        self.run("pm", &["uninstall", "-k", "--user", "0", package])?;
+        Ok(())
+    }
+
+    fn install_existing_for_user(&self, package: &str) -> Result<(), SysError> {
+        self.run("cmd", &["package", "install-existing", "--user", "0", package])?;
         Ok(())
     }
 

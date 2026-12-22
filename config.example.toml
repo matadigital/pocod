@@ -1,4 +1,4 @@
-# pocod configuration template for POCO X7 Pro (HyperOS, non-root uid 2000)
+# pocod configuration template for POCO X7 Pro (HyperOS 4, non-root uid 2000)
 
 [general]
 poll_interval_screen_on_ms = 2000
@@ -51,7 +51,19 @@ force_stop_candidates = [
 [debloat]
 enabled = true
 auto_recheck_on_ota = true
+# Safe HyperOS ad/telemetry/bloat packages (uses `pm disable-user --user 0`, reversible via Restore).
+# Run "Dry-Run Debloat" first to preview which packages are installed on your device.
 disable_packages = [
-    "com.miui.msa.global",
-    "com.miui.analytics",
+    "com.miui.msa.global",              # MIUI System Ads
+    "com.miui.analytics",               # MIUI Analytics telemetry
+    "com.miui.daemon",                  # MIUI Daemon background telemetry
+    "com.miui.bugreport",               # Feedback / bug report telemetry
+    "com.miui.yellowpage",              # Yellow Pages
+    "com.miui.android.fashiongallery",  # Wallpaper Carousel lockscreen ads
+    "com.mi.globalminusscreen",         # App Vault promo screen
+    "com.xiaomi.mipicks",               # GetApps promo store
+    "com.xiaomi.glgm",                  # Game Center promo
+    "com.facebook.appmanager",          # Facebook background updater
+    "com.facebook.services",            # Facebook background services
+    "com.facebook.system",              # Facebook installer stub
 ]

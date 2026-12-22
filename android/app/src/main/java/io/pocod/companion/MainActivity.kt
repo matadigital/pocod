@@ -115,6 +115,9 @@ class MainActivity : AppCompatActivity() {
                 runAction("stop", "stop") { PocodIpcClient.stop() }
             }
         }
+        findViewById<MaterialButton>(R.id.btnEditConfig).setOnClickListener {
+            openConfigEditor()
+        }
 
         findViewById<MaterialButton>(R.id.btnCopyCmd).setOnClickListener {
             val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -179,6 +182,72 @@ class MainActivity : AppCompatActivity() {
                     refreshStatus()
                 }.onFailure { err ->
                     tvOutput.text = "Gagal Deploy & Start:\n${err.message}"
+                    Toast.makeText(this, "Gagal: ${err.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun openConfigEditor() {
+        if (!shizuku.isReady()) {
+            Toast.makeText(this, "Aktifkan & beri izin Shizuku terlebih dahulu", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        tvOutput.text = "Membaca /data/local/tmp/config.toml ..."
+        executor.execute {
+            val loaded = shizuku.readConfig().getOrElse { shizuku.readBundledConfigTemplate() }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val editor = android.widget.EditText(this).apply {
+                    setText(loaded)
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    textSize = 12f
+                    setPadding(32, 24, 32, 24)
+                    minLines = 12
+                    maxLines = 22
+                    isSingleLine = false
+                }
+                val scroll = android.widget.ScrollView(this).apply {
+                    addView(editor)
+                }
+
+                val dialog = AlertDialog.Builder(this)
+                    .setTitle("Edit /data/local/tmp/config.toml")
+                    .setView(scroll)
+                    .setPositiveButton("Simpan & Reload") { _, _ ->
+                        val updated = editor.text.toString()
+                        saveAndReloadConfig(updated)
+                    }
+                    .setNeutralButton("Reset Template", null)
+                    .setNegativeButton("Batal", null)
+                    .create()
+
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                        editor.setText(shizuku.readBundledConfigTemplate())
+                        Toast.makeText(this, "Template terbaru dimuat (belum disimpan)", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                dialog.show()
+            }
+        }
+    }
+
+    private fun saveAndReloadConfig(content: String) {
+        tvOutput.text = "Menyimpan config.toml & reload daemon ..."
+        executor.execute {
+            val res = shizuku.writeConfig(content).mapCatching {
+                shizuku.runCliJson("reload").getOrThrow()
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                res.onSuccess { json ->
+                    tvOutput.text = "config.toml tersimpan.\n${formatResponse(json)}"
+                    Toast.makeText(this, "Config disimpan & di-reload!", Toast.LENGTH_SHORT).show()
+                    refreshStatus()
+                }.onFailure { err ->
+                    tvOutput.text = "Gagal menyimpan/reload config:\n${err.message}"
                     Toast.makeText(this, "Gagal: ${err.message}", Toast.LENGTH_LONG).show()
                 }
             }

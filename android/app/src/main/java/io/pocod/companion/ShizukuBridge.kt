@@ -324,4 +324,19 @@ class ShizukuBridge(
         }
         JSONObject(raw.substring(jsonStart))
     }
+
+    fun readBundledConfigTemplate(): String =
+        context.assets.open("config.example.toml").bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+    fun readConfig(): Result<String> = runCatching {
+        exec("cat $REMOTE_CONFIG").getOrThrow()
+    }
+
+    fun writeConfig(content: String): Result<String> = runCatching {
+        val b64 = android.util.Base64.encodeToString(
+            content.toByteArray(Charsets.UTF_8),
+            android.util.Base64.NO_WRAP
+        )
+        exec("printf '%s' '$b64' | base64 -d > $REMOTE_CONFIG && chmod 644 $REMOTE_CONFIG && echo OK").getOrThrow()
+    }
 }
