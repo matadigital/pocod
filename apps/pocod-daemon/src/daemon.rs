@@ -64,8 +64,9 @@ impl<B: SystemBackend> Daemon<B> {
         let socket_path = self.config.general.socket_path.clone();
         let ipc = IpcServer::bind(&socket_path).map_err(|e| format!("bind ipc failed: {e}"))?;
         self.logger.info(&format!(
-            "pocod started (profile={}, socket={socket_path})",
-            self.profile
+            "pocod started (profile={}, socket={})",
+            self.profile,
+            ipc.bound_target()
         ));
 
         self.run_ota_check("startup");

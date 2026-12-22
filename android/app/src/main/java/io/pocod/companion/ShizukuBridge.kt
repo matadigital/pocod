@@ -296,14 +296,14 @@ class ShizukuBridge(
                 "else " +
                 "nohup $REMOTE_BIN daemon --config $REMOTE_CONFIG >$REMOTE_BOOT_LOG 2>&1 </dev/null & " +
                 "fi; sleep 1; " +
-                "if [ -S /data/local/tmp/pocod.sock ]; then echo OK_SOCKET_READY; " +
-                "else echo SOCKET_MISSING; fi"
+                "if $REMOTE_BIN status >/dev/null 2>&1; then echo OK_DAEMON_ONLINE; " +
+                "else echo DAEMON_NOT_READY; fi"
         val res = exec(launchCmd).getOrThrow()
-        if (!res.contains("OK_SOCKET_READY")) {
+        if (!res.contains("OK_DAEMON_ONLINE")) {
             val diag = diagnose()
-            throw IllegalStateException("Daemon started tetapi socket belum siap.\n$diag")
+            throw IllegalStateException("Daemon belum merespon status.\n$diag")
         }
-        "Daemon aktif (socket siap)"
+        "Daemon aktif (ONLINE)"
     }
 
     fun diagnose(): String {
