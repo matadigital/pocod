@@ -371,6 +371,10 @@ class MainActivity : AppCompatActivity() {
                                 .append(": ")
                                 .append(item.optString("status"))
                                 .append('\n')
+                            val detail = item.optString("detail", "")
+                            if (detail.isNotBlank() && detail != "null") {
+                                append("  -> ").append(detail).append('\n')
+                            }
                         }
                     }
                 }.trimEnd()

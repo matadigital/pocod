@@ -74,6 +74,8 @@ pub enum PackageStatus {
 pub struct PackageReport {
     pub package: String,
     pub status: PackageStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -87,6 +89,20 @@ pub struct DebloatReport {
 fn is_cannot_disable_system_error(err: &SysError) -> bool {
     let msg = err.to_string();
     msg.contains("Cannot disable system packages") || msg.contains("SecurityException")
+}
+
+fn short_error_detail(err: &SysError) -> String {
+    let raw = match err {
+        SysError::NonZero { stderr, .. } if !stderr.is_empty() => stderr.as_str(),
+        _ => return err.to_string().chars().take(140).collect(),
+    };
+    raw.lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && !line.starts_with("at "))
+        .unwrap_or(raw)
+        .chars()
+        .take(140)
+        .collect()
 }
 
 pub fn audit_and_apply<B: SystemBackend>(
@@ -113,6 +129,7 @@ pub fn audit_and_apply<B: SystemBackend>(
             items.push(PackageReport {
                 package: pkg.clone(),
                 status: PackageStatus::AlreadyDisabled,
+                detail: None,
             });
             continue;
         }
@@ -120,6 +137,7 @@ pub fn audit_and_apply<B: SystemBackend>(
             items.push(PackageReport {
                 package: pkg.clone(),
                 status: PackageStatus::NotInstalled,
+                detail: None,
             });
             continue;
         }
@@ -128,6 +146,7 @@ pub fn audit_and_apply<B: SystemBackend>(
             items.push(PackageReport {
                 package: pkg.clone(),
                 status: PackageStatus::WouldDisable,
+                detail: None,
             });
             continue;
         }
@@ -138,6 +157,7 @@ pub fn audit_and_apply<B: SystemBackend>(
                 items.push(PackageReport {
                     package: pkg.clone(),
                     status: PackageStatus::DisabledNow,
+                    detail: None,
                 });
             }
             Err(err) if is_cannot_disable_system_error(&err) => {
@@ -149,20 +169,23 @@ pub fn audit_and_apply<B: SystemBackend>(
                         items.push(PackageReport {
                             package: pkg.clone(),
                             status: PackageStatus::UninstalledForUser,
+                            detail: None,
                         });
                     }
-                    Err(_) => {
+                    Err(uerr) => {
                         items.push(PackageReport {
                             package: pkg.clone(),
                             status: PackageStatus::Failed,
+                            detail: Some(short_error_detail(&uerr)),
                         });
                     }
                 }
             }
-            Err(_) => {
+            Err(err) => {
                 items.push(PackageReport {
                     package: pkg.clone(),
                     status: PackageStatus::Failed,
+                    detail: Some(short_error_detail(&err)),
                 });
             }
         }
@@ -215,6 +238,7 @@ pub fn restore_managed<B: SystemBackend>(
         restored.push(PackageReport {
             package: pkg,
             status: PackageStatus::ReEnabled,
+            detail: None,
         });
     }
     for pkg in state.uninstalled_by_pocod.drain(..) {
@@ -222,6 +246,7 @@ pub fn restore_managed<B: SystemBackend>(
         restored.push(PackageReport {
             package: pkg,
             status: PackageStatus::ReInstalled,
+            detail: None,
         });
     }
     Ok(restored)

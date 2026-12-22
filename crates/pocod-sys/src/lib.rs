@@ -81,10 +81,13 @@ impl ShellBackend {
             })?;
 
         if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            let detail = if !stderr.is_empty() { stderr } else { stdout };
             return Err(SysError::NonZero {
                 cmd: cmd_display,
                 status: output.status.code(),
-                stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+                stderr: detail,
             });
         }
 
