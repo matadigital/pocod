@@ -209,10 +209,14 @@
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingHorizontal="4dp"
                         android:text="Balanced"
+                        android:textAllCaps="false"
                         android:textColor="@color/text_primary"
+                        android:textSize="13sp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
@@ -220,10 +224,14 @@
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="3dp"
+                        android:layout_marginHorizontal="4dp"
                         android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingHorizontal="4dp"
                         android:text="Gaming"
+                        android:textAllCaps="false"
                         android:textColor="@color/text_primary"
+                        android:textSize="13sp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
@@ -231,10 +239,14 @@
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingHorizontal="4dp"
                         android:text="Saver"
+                        android:textAllCaps="false"
                         android:textColor="@color/text_primary"
+                        android:textSize="13sp"
                         app:strokeColor="@color/stroke_subtle" />
                 </LinearLayout>
             </LinearLayout>
@@ -301,8 +313,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:text="Debloat Dry-Run"
+                        android:maxLines="1"
+                        android:paddingHorizontal="8dp"
+                        android:text="Dry-Run Debloat"
+                        android:textAllCaps="false"
                         android:textColor="@color/text_primary"
+                        android:textSize="13sp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
@@ -312,8 +328,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="Debloat Apply"
+                        android:maxLines="1"
+                        android:paddingHorizontal="8dp"
+                        android:text="Apply Debloat"
+                        android:textAllCaps="false"
                         android:textColor="@color/status_warn"
+                        android:textSize="13sp"
                         app:strokeColor="@color/stroke_subtle" />
                 </LinearLayout>
 
