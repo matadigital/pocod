@@ -57,6 +57,10 @@ pub trait SystemBackend {
     fn enable_package(&self, package: &str) -> Result<(), SysError>;
     fn uninstall_for_user(&self, package: &str) -> Result<(), SysError>;
     fn install_existing_for_user(&self, package: &str) -> Result<(), SysError>;
+    fn suspend_package(&self, package: &str) -> Result<(), SysError>;
+    fn unsuspend_package(&self, package: &str) -> Result<(), SysError>;
+    fn restrict_background(&self, package: &str) -> Result<(), SysError>;
+    fn allow_background(&self, package: &str) -> Result<(), SysError>;
 
     fn get_prop(&self, key: &str) -> Result<String, SysError>;
 }
@@ -174,6 +178,40 @@ impl SystemBackend for ShellBackend {
 
     fn install_existing_for_user(&self, package: &str) -> Result<(), SysError> {
         self.run("cmd", &["package", "install-existing", "--user", "0", package])?;
+        Ok(())
+    }
+
+    fn suspend_package(&self, package: &str) -> Result<(), SysError> {
+        self.run("pm", &["suspend", "--user", "0", package])?;
+        Ok(())
+    }
+
+    fn unsuspend_package(&self, package: &str) -> Result<(), SysError> {
+        self.run("pm", &["unsuspend", "--user", "0", package])?;
+        Ok(())
+    }
+
+    fn restrict_background(&self, package: &str) -> Result<(), SysError> {
+        self.run(
+            "cmd",
+            &["appops", "set", package, "RUN_ANY_IN_BACKGROUND", "ignore"],
+        )?;
+        let _ = self.run(
+            "cmd",
+            &["appops", "set", package, "RUN_IN_BACKGROUND", "ignore"],
+        );
+        Ok(())
+    }
+
+    fn allow_background(&self, package: &str) -> Result<(), SysError> {
+        self.run(
+            "cmd",
+            &["appops", "set", package, "RUN_ANY_IN_BACKGROUND", "default"],
+        )?;
+        let _ = self.run(
+            "cmd",
+            &["appops", "set", package, "RUN_IN_BACKGROUND", "default"],
+        );
         Ok(())
     }
 

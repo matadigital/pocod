@@ -13,6 +13,9 @@ pub struct MockBackend {
     pub disabled_packages: RefCell<BTreeSet<String>>,
     pub uninstalled_packages: RefCell<BTreeSet<String>>,
     pub fail_disable_packages: RefCell<BTreeSet<String>>,
+    pub fail_uninstall_packages: RefCell<BTreeSet<String>>,
+    pub suspended_packages: RefCell<BTreeSet<String>>,
+    pub restricted_packages: RefCell<BTreeSet<String>>,
     pub props: RefCell<BTreeMap<String, String>>,
     pub force_stopped: RefCell<Vec<String>>,
     pub put_setting_calls: RefCell<Vec<(String, String, String)>>,
@@ -127,6 +130,14 @@ impl SystemBackend for MockBackend {
     }
 
     fn uninstall_for_user(&self, package: &str) -> Result<(), SysError> {
+        if self.fail_uninstall_packages.borrow().contains(package) {
+            return Err(SysError::NonZero {
+                cmd: format!("pm uninstall -k --user 0 {package}"),
+                status: Some(1),
+                stderr: "Failure [only root can delete system app for a particular user]"
+                    .to_string(),
+            });
+        }
         self.installed_packages.borrow_mut().remove(package);
         self.uninstalled_packages.borrow_mut().insert(package.to_string());
         self.uninstall_calls.borrow_mut().push(package.to_string());
@@ -137,6 +148,26 @@ impl SystemBackend for MockBackend {
         self.uninstalled_packages.borrow_mut().remove(package);
         self.installed_packages.borrow_mut().insert(package.to_string());
         self.install_existing_calls.borrow_mut().push(package.to_string());
+        Ok(())
+    }
+
+    fn suspend_package(&self, package: &str) -> Result<(), SysError> {
+        self.suspended_packages.borrow_mut().insert(package.to_string());
+        Ok(())
+    }
+
+    fn unsuspend_package(&self, package: &str) -> Result<(), SysError> {
+        self.suspended_packages.borrow_mut().remove(package);
+        Ok(())
+    }
+
+    fn restrict_background(&self, package: &str) -> Result<(), SysError> {
+        self.restricted_packages.borrow_mut().insert(package.to_string());
+        Ok(())
+    }
+
+    fn allow_background(&self, package: &str) -> Result<(), SysError> {
+        self.restricted_packages.borrow_mut().remove(package);
         Ok(())
     }
 

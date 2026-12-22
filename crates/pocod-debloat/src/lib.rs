@@ -27,11 +27,15 @@ pub struct DebloatState {
     pub disabled_by_pocod: Vec<String>,
     #[serde(default)]
     pub uninstalled_by_pocod: Vec<String>,
+    #[serde(default)]
+    pub restricted_by_pocod: Vec<String>,
 }
 
 impl DebloatState {
     pub fn managed_count(&self) -> usize {
-        self.disabled_by_pocod.len() + self.uninstalled_by_pocod.len()
+        self.disabled_by_pocod.len()
+            + self.uninstalled_by_pocod.len()
+            + self.restricted_by_pocod.len()
     }
 
     pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, DebloatError> {
@@ -62,11 +66,13 @@ impl DebloatState {
 pub enum PackageStatus {
     DisabledNow,
     UninstalledForUser,
+    RestrictedBg,
     WouldDisable,
     AlreadyDisabled,
     NotInstalled,
     ReEnabled,
     ReInstalled,
+    Unrestricted,
     Failed,
 }
 
@@ -105,6 +111,33 @@ fn short_error_detail(err: &SysError) -> String {
         .collect()
 }
 
+/// Applies non-root fallback when HyperOS blocks both `pm disable-user` and `pm uninstall --user 0`:
+/// suspends the package, ignores background execution via `appops`, and force-stops it.
+fn apply_restrict_fallback<B: SystemBackend>(backend: &B, pkg: &str) -> Result<String, SysError> {
+    let mut actions = Vec::new();
+    let suspend_res = backend.suspend_package(pkg);
+    if suspend_res.is_ok() {
+        actions.push("suspend");
+    }
+    let appops_res = backend.restrict_background(pkg);
+    if appops_res.is_ok() {
+        actions.push("appops");
+    }
+    if backend.force_stop(pkg).is_ok() {
+        actions.push("force-stop");
+    }
+
+    if actions.contains(&"suspend") || actions.contains(&"appops") {
+        Ok(actions.join("+"))
+    } else if let Err(err) = appops_res {
+        Err(err)
+    } else if let Err(err) = suspend_res {
+        Err(err)
+    } else {
+        Ok("force-stop".to_string())
+    }
+}
+
 pub fn audit_and_apply<B: SystemBackend>(
     backend: &B,
     cfg: &DebloatConfig,
@@ -122,6 +155,8 @@ pub fn audit_and_apply<B: SystemBackend>(
     let mut managed_disabled: BTreeSet<String> = state.disabled_by_pocod.iter().cloned().collect();
     let mut managed_uninstalled: BTreeSet<String> =
         state.uninstalled_by_pocod.iter().cloned().collect();
+    let mut managed_restricted: BTreeSet<String> =
+        state.restricted_by_pocod.iter().cloned().collect();
     let mut items = Vec::with_capacity(cfg.disable_packages.len());
 
     for pkg in &cfg.disable_packages {
@@ -161,8 +196,7 @@ pub fn audit_and_apply<B: SystemBackend>(
                 });
             }
             Err(err) if is_cannot_disable_system_error(&err) => {
-                // HyperOS blocks `pm disable-user` on system packages; fall back to
-                // `pm uninstall -k --user 0`, which is reversible via `install-existing`.
+                // Tier 2: Try `pm uninstall -k --user 0` (reversible via `install-existing`).
                 match backend.uninstall_for_user(pkg) {
                     Ok(()) => {
                         managed_uninstalled.insert(pkg.clone());
@@ -173,11 +207,24 @@ pub fn audit_and_apply<B: SystemBackend>(
                         });
                     }
                     Err(uerr) => {
-                        items.push(PackageReport {
-                            package: pkg.clone(),
-                            status: PackageStatus::Failed,
-                            detail: Some(short_error_detail(&uerr)),
-                        });
+                        // Tier 3 (HyperOS 4): `pm suspend` + `appops ignore` + `am force-stop`.
+                        match apply_restrict_fallback(backend, pkg) {
+                            Ok(mode) => {
+                                managed_restricted.insert(pkg.clone());
+                                items.push(PackageReport {
+                                    package: pkg.clone(),
+                                    status: PackageStatus::RestrictedBg,
+                                    detail: Some(mode),
+                                });
+                            }
+                            Err(_) => {
+                                items.push(PackageReport {
+                                    package: pkg.clone(),
+                                    status: PackageStatus::Failed,
+                                    detail: Some(short_error_detail(&uerr)),
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -197,6 +244,7 @@ pub fn audit_and_apply<B: SystemBackend>(
         }
         state.disabled_by_pocod = managed_disabled.into_iter().collect();
         state.uninstalled_by_pocod = managed_uninstalled.into_iter().collect();
+        state.restricted_by_pocod = managed_restricted.into_iter().collect();
     }
 
     Ok(DebloatReport {
@@ -227,7 +275,7 @@ pub fn check_ota_and_reapply<B: SystemBackend>(
     Ok(Some(report))
 }
 
-/// Re-enables / re-installs only packages recorded as modified by `pocod`.
+/// Re-enables / re-installs / unrestricts only packages recorded as modified by `pocod`.
 pub fn restore_managed<B: SystemBackend>(
     backend: &B,
     state: &mut DebloatState,
@@ -249,6 +297,15 @@ pub fn restore_managed<B: SystemBackend>(
             detail: None,
         });
     }
+    for pkg in state.restricted_by_pocod.drain(..) {
+        let _ = backend.unsuspend_package(&pkg);
+        let _ = backend.allow_background(&pkg);
+        restored.push(PackageReport {
+            package: pkg,
+            status: PackageStatus::Unrestricted,
+            detail: None,
+        });
+    }
     Ok(restored)
 }
 
@@ -263,7 +320,6 @@ mod tests {
         backend.set_prop(PROP_BUILD_INCREMENTAL, "OS2.0.100.0");
         backend.install_package("com.miui.msa.global");
         backend.install_package("com.miui.analytics");
-        // Manually disabled by user before pocod ran
         backend
             .disabled_packages
             .borrow_mut()
@@ -294,12 +350,10 @@ mod tests {
             Some("OS2.0.100.0")
         );
 
-        // Same build -> no OTA re-audit
         assert!(check_ota_and_reapply(&backend, &cfg, &mut state)
             .unwrap()
             .is_none());
 
-        // Simulated OTA build change re-enables msa -> check_ota_and_reapply catches it
         backend.set_prop(PROP_BUILD_INCREMENTAL, "OS2.0.105.0");
         backend.enable_package("com.miui.msa.global").unwrap();
         let ota_report = check_ota_and_reapply(&backend, &cfg, &mut state)
@@ -311,7 +365,6 @@ mod tests {
             .borrow()
             .contains("com.miui.msa.global"));
 
-        // Restore re-enables only pocod-managed packages, preserving user's manual disable
         let restored = restore_managed(&backend, &mut state).unwrap();
         assert_eq!(restored.len(), 2);
         assert!(backend
@@ -322,16 +375,28 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_uninstall_for_user_on_hyperos_security_exception() {
+    fn falls_back_through_uninstall_and_suspend_appops_on_hyperos4() {
         let backend = MockBackend::new();
         backend.set_prop(PROP_BUILD_INCREMENTAL, "OS4.0.1.0.XOJIDXM");
         backend.install_package("com.miui.msa.global");
         backend.install_package("com.miui.analytics");
-        // Simulate HyperOS refusing `pm disable-user` on system packages
+        backend.install_package("com.miui.android.fashiongallery");
+
+        // msa: blocks disable AND uninstall -> must fall back to suspend+appops+force-stop
         backend
             .fail_disable_packages
             .borrow_mut()
             .insert("com.miui.msa.global".to_string());
+        backend
+            .fail_uninstall_packages
+            .borrow_mut()
+            .insert("com.miui.msa.global".to_string());
+
+        // analytics: blocks disable only -> must fall back to uninstall_for_user
+        backend
+            .fail_disable_packages
+            .borrow_mut()
+            .insert("com.miui.analytics".to_string());
 
         let cfg = DebloatConfig {
             enabled: true,
@@ -339,28 +404,47 @@ mod tests {
             disable_packages: vec![
                 "com.miui.msa.global".to_string(),
                 "com.miui.analytics".to_string(),
+                "com.miui.android.fashiongallery".to_string(),
             ],
         };
 
         let mut state = DebloatState::default();
         let report = audit_and_apply(&backend, &cfg, &mut state, false).unwrap();
-        assert_eq!(report.items[0].status, PackageStatus::UninstalledForUser);
-        assert_eq!(report.items[1].status, PackageStatus::DisabledNow);
-        assert_eq!(state.managed_count(), 2);
-        assert_eq!(state.uninstalled_by_pocod, vec!["com.miui.msa.global"]);
-        assert_eq!(state.disabled_by_pocod, vec!["com.miui.analytics"]);
+        assert_eq!(report.items[0].status, PackageStatus::RestrictedBg);
+        assert_eq!(
+            report.items[0].detail.as_deref(),
+            Some("suspend+appops+force-stop")
+        );
+        assert_eq!(report.items[1].status, PackageStatus::UninstalledForUser);
+        assert_eq!(report.items[2].status, PackageStatus::DisabledNow);
+        assert_eq!(state.managed_count(), 3);
+        assert!(backend
+            .suspended_packages
+            .borrow()
+            .contains("com.miui.msa.global"));
+        assert!(backend
+            .restricted_packages
+            .borrow()
+            .contains("com.miui.msa.global"));
 
-        // Restore must call install-existing for uninstalled_by_pocod and enable for disabled_by_pocod
         let restored = restore_managed(&backend, &mut state).unwrap();
-        assert_eq!(restored.len(), 2);
+        assert_eq!(restored.len(), 3);
+        assert_eq!(state.managed_count(), 0);
+        assert!(!backend
+            .suspended_packages
+            .borrow()
+            .contains("com.miui.msa.global"));
+        assert!(!backend
+            .restricted_packages
+            .borrow()
+            .contains("com.miui.msa.global"));
         assert_eq!(
             backend.install_existing_calls.borrow().as_slice(),
-            &["com.miui.msa.global".to_string()]
+            &["com.miui.analytics".to_string()]
         );
         assert_eq!(
             backend.enable_calls.borrow().as_slice(),
-            &["com.miui.analytics".to_string()]
+            &["com.miui.android.fashiongallery".to_string()]
         );
-        assert_eq!(state.managed_count(), 0);
     }
 }
