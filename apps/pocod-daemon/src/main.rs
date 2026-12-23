@@ -99,9 +99,9 @@ fn run_restore(args: &[String]) -> Result<(), String> {
     let mut state = DebloatState::load(&cfg.general.state_path).unwrap_or_default();
     let backend = ShellBackend::new();
     let mut display = DisplayController::new();
-    display
-        .restore(&backend, &cfg.display)
-        .map_err(|e| e.to_string())?;
+    if let Err(err) = display.restore(&backend, &cfg.display) {
+        eprintln!("warning: display restore skipped: {err}");
+    }
     let items = restore_managed(&backend, &mut state).map_err(|e| e.to_string())?;
     state
         .save(&cfg.general.state_path)
