@@ -3,6 +3,7 @@ package io.pocod.companion
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.widget.TextView
 import android.widget.Toast
@@ -22,11 +23,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvBadge: TextView
     private lateinit var tvShizukuState: TextView
     private lateinit var tvProfile: TextView
+    private lateinit var tvProfileSub: TextView
     private lateinit var tvTemp: TextView
+    private lateinit var tvThermalState: TextView
     private lateinit var tvHz: TextView
-    private lateinit var tvDetails: TextView
+    private lateinit var tvHzSub: TextView
+    private lateinit var tvFg: TextView
+    private lateinit var tvBuild: TextView
+    private lateinit var tvDebloatCount: TextView
+    private lateinit var tvUptime: TextView
     private lateinit var tvOutput: TextView
     private lateinit var tvSetupCmd: TextView
+
+    private lateinit var btnBalanced: MaterialButton
+    private lateinit var btnGaming: MaterialButton
+    private lateinit var btnSaver: MaterialButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,11 +46,21 @@ class MainActivity : AppCompatActivity() {
         tvBadge = findViewById(R.id.tvConnectionBadge)
         tvShizukuState = findViewById(R.id.tvShizukuState)
         tvProfile = findViewById(R.id.tvProfile)
+        tvProfileSub = findViewById(R.id.tvProfileSub)
         tvTemp = findViewById(R.id.tvTemp)
+        tvThermalState = findViewById(R.id.tvThermalState)
         tvHz = findViewById(R.id.tvHz)
-        tvDetails = findViewById(R.id.tvDetails)
+        tvHzSub = findViewById(R.id.tvHzSub)
+        tvFg = findViewById(R.id.tvFg)
+        tvBuild = findViewById(R.id.tvBuild)
+        tvDebloatCount = findViewById(R.id.tvDebloatCount)
+        tvUptime = findViewById(R.id.tvUptime)
         tvOutput = findViewById(R.id.tvOutput)
         tvSetupCmd = findViewById(R.id.tvSetupCmd)
+
+        btnBalanced = findViewById(R.id.btnProfileBalanced)
+        btnGaming = findViewById(R.id.btnProfileGaming)
+        btnSaver = findViewById(R.id.btnProfileSaver)
 
         shizuku = ShizukuBridge(this) {
             runOnUiThread {
@@ -74,13 +95,13 @@ class MainActivity : AppCompatActivity() {
             deployAndStartDaemon()
         }
 
-        findViewById<MaterialButton>(R.id.btnProfileBalanced).setOnClickListener {
+        btnBalanced.setOnClickListener {
             runAction("profile balanced", "profile balanced") { PocodIpcClient.setProfile("balanced") }
         }
-        findViewById<MaterialButton>(R.id.btnProfileGaming).setOnClickListener {
+        btnGaming.setOnClickListener {
             runAction("profile gaming", "profile gaming") { PocodIpcClient.setProfile("gaming") }
         }
-        findViewById<MaterialButton>(R.id.btnProfileSaver).setOnClickListener {
+        btnSaver.setOnClickListener {
             runAction("profile saver", "profile saver") { PocodIpcClient.setProfile("saver") }
         }
 
@@ -94,7 +115,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnDebloatApply).setOnClickListener {
             confirmAction(
                 "Jalankan Debloat?",
-                "Daemon akan menonaktifkan paket target dari config.toml menggunakan pm disable-user --user 0."
+                "Daemon akan menonaktifkan/membatasi paket target dari config.toml (dapat dikembalikan via Restore)."
             ) {
                 runAction("debloat apply", "debloat") { PocodIpcClient.debloat(dryRun = false) }
             }
@@ -102,7 +123,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnRestore).setOnClickListener {
             confirmAction(
                 "Restore Sistem?",
-                "Refresh rate dan seluruh paket yang dinonaktifkan oleh pocod akan dikembalikan."
+                "Refresh rate dan seluruh paket yang dinonaktifkan/dibatasi oleh pocod akan dikembalikan."
             ) {
                 runAction("restore", "restore") { PocodIpcClient.restore() }
             }
@@ -149,9 +170,31 @@ class MainActivity : AppCompatActivity() {
                 tvShizukuState.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
             }
             ShizukuBridge.State.READY -> {
-                tvShizukuState.text = "SIAP (UID 2000)"
+                tvShizukuState.text = "SIAP"
                 tvShizukuState.setTextColor(ContextCompat.getColor(this, R.color.status_online))
             }
+        }
+    }
+
+    private fun highlightActiveProfile(active: String) {
+        val activeBg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_poco_soft))
+        val activeStroke = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_poco))
+        val activeText = ContextCompat.getColor(this, R.color.accent_poco)
+
+        val idleBg = ColorStateList.valueOf(ContextCompat.getColor(this, android.R.color.transparent))
+        val idleStroke = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.stroke_subtle))
+        val idleText = ContextCompat.getColor(this, R.color.text_primary)
+
+        val map = listOf(
+            "balanced" to btnBalanced,
+            "gaming" to btnGaming,
+            "saver" to btnSaver,
+        )
+        for ((name, btn) in map) {
+            val isActive = name == active.lowercase(Locale.ROOT)
+            btn.backgroundTintList = if (isActive) activeBg else idleBg
+            btn.strokeColor = if (isActive) activeStroke else idleStroke
+            btn.setTextColor(if (isActive) activeText else idleText)
         }
     }
 
@@ -216,8 +259,7 @@ class MainActivity : AppCompatActivity() {
                     .setTitle("Edit /data/local/tmp/config.toml")
                     .setView(scroll)
                     .setPositiveButton("Simpan & Reload") { _, _ ->
-                        val updated = editor.text.toString()
-                        saveAndReloadConfig(updated)
+                        saveAndReloadConfig(editor.text.toString())
                     }
                     .setNeutralButton("Reset Template", null)
                     .setNegativeButton("Batal", null)
@@ -264,7 +306,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshStatus() {
-        tvBadge.text = "CHECKING"
+        tvBadge.text = "SYNC"
         tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
         executor.execute {
             val result = if (shizuku.isReady()) {
@@ -312,9 +354,10 @@ class MainActivity : AppCompatActivity() {
         tvBadge.text = "ONLINE"
         tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_online))
 
-        val profile = json.optString("profile", "-").uppercase(Locale.ROOT)
+        val rawProfile = json.optString("profile", "-").lowercase(Locale.ROOT)
+        val profile = rawProfile.uppercase(Locale.ROOT)
         val temp = if (json.isNull("battery_temp_c")) null else json.optDouble("battery_temp_c")
-        val thermal = json.optString("thermal_state", "-")
+        val thermal = json.optString("thermal_state", "-").lowercase(Locale.ROOT)
         val hz = if (json.isNull("applied_hz")) null else json.optInt("applied_hz")
         val screenOn = json.optBoolean("screen_on", false)
         val fg = json.optString("foreground_package", "-")
@@ -323,19 +366,39 @@ class MainActivity : AppCompatActivity() {
         val uptime = json.optLong("uptime_secs", 0)
 
         tvProfile.text = profile
-        tvTemp.text = if (temp != null) String.format(Locale.US, "%.1f°C (%s)", temp, thermal) else thermal
-        tvHz.text = if (hz != null) "$hz Hz" else (if (screenOn) "AUTO" else "OFF")
-        tvDetails.text = buildString {
-            append("App foreground : ").append(if (fg == "null" || fg.isBlank()) "-" else fg).append('\n')
-            append("Build OTA      : ").append(if (build == "null" || build.isBlank()) "-" else build).append('\n')
-            append("Debloat aktif  : ").append(disabledCount).append(" paket\n")
-            append("Uptime         : ").append(formatUptime(uptime))
+        tvProfileSub.text = when (rawProfile) {
+            "gaming" -> "performa"
+            "saver" -> "hemat daya"
+            else -> "otomatis"
         }
+        highlightActiveProfile(rawProfile)
+
+        tvTemp.text = if (temp != null) String.format(Locale.US, "%.1f°C", temp) else "-"
+        tvThermalState.text = thermal
+        tvThermalState.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (thermal == "throttled") R.color.status_warn else R.color.status_online
+            )
+        )
+
+        tvHz.text = if (hz != null) "$hz Hz" else (if (screenOn) "AUTO" else "OFF")
+        tvHzSub.text = when {
+            thermal == "throttled" -> "thermal cap"
+            screenOn -> "layar aktif"
+            else -> "layar mati"
+        }
+
+        tvFg.text = if (fg == "null" || fg.isBlank()) "-" else fg
+        tvBuild.text = if (build == "null" || build.isBlank()) "-" else build
+        tvDebloatCount.text = "$disabledCount paket"
+        tvUptime.text = formatUptime(uptime)
     }
 
     private fun renderOffline(reason: String) {
         tvBadge.text = "OFFLINE"
         tvBadge.setTextColor(ContextCompat.getColor(this, R.color.status_offline))
+        tvThermalState.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
         val hint = when {
             shizuku.isReady() && (reason.contains("not found", ignoreCase = true) ||
                 reason.contains("No such file", ignoreCase = true) ||
@@ -382,7 +445,7 @@ class MainActivity : AppCompatActivity() {
             "restored" -> {
                 val items = json.optJSONArray("items")
                 val count = items?.length() ?: 0
-                "Restore selesai ($count paket diaktifkan kembali)."
+                "Restore selesai ($count paket dikembalikan)."
             }
             else -> json.toString(2)
         }

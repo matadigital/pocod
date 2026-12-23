@@ -11,7 +11,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="18dp">
 
         <!-- Header -->
         <LinearLayout
@@ -19,7 +21,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingBottom="16dp">
+            android:paddingBottom="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -30,29 +32,31 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:letterSpacing="0.01"
                     android:text="@string/app_name"
                     android:textColor="@color/text_primary"
-                    android:textSize="26sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/subtitle"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvConnectionBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@color/surface_elevated"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
+                android:background="@drawable/bg_badge_pill"
+                android:letterSpacing="0.06"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="5dp"
                 android:text="OFFLINE"
                 android:textColor="@color/status_offline"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -60,9 +64,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             app:cardBackgroundColor="@color/surface_card"
             app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/stroke_subtle"
             app:strokeWidth="1dp">
 
@@ -70,107 +75,267 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="13dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="12dp"
+                    android:letterSpacing="0.08"
+                    android:paddingBottom="9dp"
                     android:text="STATUS DAEMON"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
+                <!-- 3 Compact KPI Micro-Tiles -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
+                    <!-- Profile Tile -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:background="@drawable/bg_tile"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="9dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Profil Aktif"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:text="Profil"
+                            android:textColor="@color/text_muted"
+                            android:textSize="10sp" />
 
                         <TextView
                             android:id="@+id/tvProfile"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:letterSpacing="0.03"
+                            android:maxLines="1"
                             android:text="-"
                             android:textColor="@color/accent_poco"
-                            android:textSize="18sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvProfileSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:maxLines="1"
+                            android:text="otomatis"
+                            android:textColor="@color/text_muted"
+                            android:textSize="9sp" />
                     </LinearLayout>
 
+                    <!-- Temperature Tile -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="4dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:background="@drawable/bg_tile"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="9dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Suhu / Thermal"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:text="Suhu"
+                            android:textColor="@color/text_muted"
+                            android:textSize="10sp" />
 
                         <TextView
                             android:id="@+id/tvTemp"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="monospace"
+                            android:maxLines="1"
                             android:text="-"
                             android:textColor="@color/text_primary"
-                            android:textSize="18sp"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvThermalState"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:letterSpacing="0.02"
+                            android:maxLines="1"
+                            android:text="-"
+                            android:textColor="@color/text_muted"
+                            android:textSize="9sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <!-- Refresh Rate Tile -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:background="@drawable/bg_tile"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="9dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Refresh Rate"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:text="Layar"
+                            android:textColor="@color/text_muted"
+                            android:textSize="10sp" />
 
                         <TextView
                             android:id="@+id/tvHz"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="monospace"
+                            android:maxLines="1"
                             android:text="-"
                             android:textColor="@color/text_primary"
-                            android:textSize="18sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvHzSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:maxLines="1"
+                            android:text="-"
+                            android:textColor="@color/text_muted"
+                            android:textSize="9sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginVertical="12dp"
+                    android:layout_marginVertical="10dp"
                     android:background="@color/stroke_subtle" />
 
-                <TextView
-                    android:id="@+id/tvDetails"
+                <!-- Clean Edge-to-Edge Key/Value Metadata Rows -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:lineSpacingExtra="3dp"
-                    android:text="App foreground : -\nBuild OTA      : -\nDebloat aktif  : -\nUptime         : -"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:orientation="horizontal"
+                    android:paddingVertical="2dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Foreground"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvFg"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:ellipsize="middle"
+                        android:fontFamily="monospace"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:text="-"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="2dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Build OTA"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvBuild"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:text="-"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="2dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Debloat aktif"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvDebloatCount"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:text="-"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="2dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Uptime"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvUptime"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:text="-"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -178,9 +343,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             app:cardBackgroundColor="@color/surface_card"
             app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/stroke_subtle"
             app:strokeWidth="1dp">
 
@@ -188,31 +354,36 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="13dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingBottom="10dp">
+                    android:paddingBottom="9dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="SHIZUKU (TANPA PC)"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
+                        android:letterSpacing="0.08"
+                        android:text="SHIZUKU • UID 2000"
+                        android:textColor="@color/text_muted"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvShizukuState"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge_pill"
+                        android:letterSpacing="0.05"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="3dp"
                         android:text="TIDAK AKTIF"
                         android:textColor="@color/status_warn"
-                        android:textSize="11sp"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -225,28 +396,35 @@
                         android:id="@+id/btnShizukuPerm"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
-                        android:paddingHorizontal="6dp"
+                        android:paddingHorizontal="8dp"
                         android:text="Izin Shizuku"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp"
+                        app:cornerRadius="11dp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDeployStart"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
-                        android:paddingHorizontal="6dp"
+                        android:paddingHorizontal="8dp"
                         android:text="Deploy &amp; Start"
                         android:textAllCaps="false"
-                        android:textSize="12sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="11dp" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -255,9 +433,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             app:cardBackgroundColor="@color/surface_card"
             app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/stroke_subtle"
             app:strokeWidth="1dp">
 
@@ -265,25 +444,30 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="13dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="6dp"
+                    android:letterSpacing="0.08"
+                    android:paddingBottom="7dp"
                     android:text="LOG / RESPON IPC"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvOutput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_log_box"
                     android:fontFamily="monospace"
+                    android:lineSpacingExtra="2dp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="8dp"
                     android:text="Siap. Tekan Refresh untuk terhubung ke daemon pocod."
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
+                    android:textSize="10.5sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -291,9 +475,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             app:cardBackgroundColor="@color/surface_card"
             app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/stroke_subtle"
             app:strokeWidth="1dp">
 
@@ -301,15 +486,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="13dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="10dp"
+                    android:letterSpacing="0.08"
+                    android:paddingBottom="9dp"
                     android:text="PROFIL OPTIMASI"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -321,45 +507,54 @@
                         android:id="@+id/btnProfileBalanced"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="3dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
                         android:paddingHorizontal="4dp"
                         android:text="Balanced"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnProfileGaming"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="4dp"
+                        android:layout_height="38dp"
+                        android:layout_marginHorizontal="3dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
                         android:paddingHorizontal="4dp"
                         android:text="Gaming"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnProfileSaver"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="3dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
                         android:paddingHorizontal="4dp"
                         android:text="Saver"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
                 </LinearLayout>
             </LinearLayout>
@@ -369,9 +564,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             app:cardBackgroundColor="@color/surface_card"
             app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/stroke_subtle"
             app:strokeWidth="1dp">
 
@@ -379,15 +575,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="13dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="10dp"
+                    android:letterSpacing="0.08"
+                    android:paddingBottom="9dp"
                     android:text="KONTROL DAEMON"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -398,84 +595,111 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRefresh"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
-                        android:text="Refresh" />
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Refresh"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="10dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnReload"
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:text="Reload Config" />
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Reload Config"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        app:cornerRadius="10dp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="7dp"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDryRun"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
-                        android:paddingHorizontal="8dp"
+                        android:paddingHorizontal="6dp"
                         android:text="Dry-Run Debloat"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
-                        android:textSize="13sp"
+                        android:textSize="11.5sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDebloatApply"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
-                        android:paddingHorizontal="8dp"
+                        android:paddingHorizontal="6dp"
                         android:text="Apply Debloat"
                         android:textAllCaps="false"
                         android:textColor="@color/status_warn"
-                        android:textSize="13sp"
+                        android:textSize="11.5sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="7dp"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRestore"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:text="Restore"
+                        android:textAllCaps="false"
                         android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnStop"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:text="Stop Daemon"
+                        android:textAllCaps="false"
                         android:textColor="@color/status_offline"
+                        android:textSize="12sp"
+                        app:cornerRadius="10dp"
                         app:strokeColor="@color/stroke_subtle" />
                 </LinearLayout>
 
@@ -483,10 +707,14 @@
                     android:id="@+id/btnEditConfig"
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="7dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="Edit config.toml"
-                    android:textAllCaps="false" />
+                    android:textAllCaps="false"
+                    android:textSize="12sp"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -496,6 +724,7 @@
             android:layout_height="wrap_content"
             app:cardBackgroundColor="@color/surface_card"
             app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
             app:strokeColor="@color/stroke_subtle"
             app:strokeWidth="1dp">
 
@@ -503,44 +732,49 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="13dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
                     android:paddingBottom="6dp"
-                    android:text="AKTIVASI VIA ADB / SHIZUKU"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:text="AKTIVASI MANUAL VIA ADB"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingBottom="8dp"
-                    android:text="Binary pocod (arm64-v8a) dan config.example.toml sudah dibundel di dalam assets APK ini. Jalankan daemon di uid 2000 agar socket aktif:"
+                    android:text="Binary pocod (arm64-v8a) dan config.example.toml sudah dibundel di dalam APK."
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/tvSetupCmd"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@color/surface_elevated"
+                    android:background="@drawable/bg_log_box"
                     android:fontFamily="monospace"
-                    android:padding="10dp"
+                    android:padding="9dp"
                     android:text="@string/setup_cmd"
                     android:textColor="@color/accent_poco"
-                    android:textSize="11sp" />
+                    android:textSize="10sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCopyCmd"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="34dp"
                     android:layout_gravity="end"
-                    android:layout_marginTop="4dp"
-                    android:text="Salin Perintah" />
+                    android:layout_marginTop="2dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Salin Perintah"
+                    android:textAllCaps="false"
+                    android:textSize="11sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

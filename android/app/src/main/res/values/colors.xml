@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_obsidian">#0B0D11</color>
-    <color name="surface_card">#141820</color>
-    <color name="surface_elevated">#1C222D</color>
-    <color name="stroke_subtle">#262E3D</color>
-    <color name="text_primary">#F2F5F9</color>
-    <color name="text_secondary">#98A2B3</color>
+    <color name="bg_obsidian">#090B0F</color>
+    <color name="surface_card">#12161E</color>
+    <color name="surface_tile">#181E29</color>
+    <color name="surface_elevated">#1E2533</color>
+    <color name="stroke_subtle">#252E3E</color>
+    <color name="stroke_active">#5C4B12</color>
+    <color name="text_primary">#F1F5F9</color>
+    <color name="text_secondary">#8E99AB</color>
+    <color name="text_muted">#647084</color>
     <color name="accent_poco">#F5C518</color>
+    <color name="accent_poco_soft">#26F5C518</color>
     <color name="status_online">#22C55E</color>
+    <color name="status_online_soft">#1F22C55E</color>
     <color name="status_offline">#EF4444</color>
+    <color name="status_offline_soft">#1FEF4444</color>
     <color name="status_warn">#F59E0B</color>
+    <color name="status_warn_soft">#1FF59E0B</color>
 </resources>
